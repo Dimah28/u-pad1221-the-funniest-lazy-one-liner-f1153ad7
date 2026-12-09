@@ -14,7 +14,18 @@ ENTRY = (
 )
 
 
+def validate_entry(text: str) -> None:
+    """Gate: one line, 1-200 characters, not only whitespace."""
+    if not 1 <= len(text) <= 200:
+        raise SystemExit("entry must be 1-200 characters")
+    if "\n" in text or "\r" in text:
+        raise SystemExit("entry must be a single line")
+    if not text.strip():
+        raise SystemExit("entry must not be only whitespace")
+
+
 def main() -> None:
+    validate_entry(ENTRY)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
@@ -22,13 +33,12 @@ def main() -> None:
     with open(path, "wb") as fh:
         fh.write(data)
     os.chmod(path, 0o644)
-    # Read back and verify the exact bytes landed (gate: 1-200 chars).
+    # Read back and verify the exact bytes landed.
+    # Gate runs before any write, so a bad entry never reaches disk.
     with open(path, "rb") as fh:
         written = fh.read()
     if written != data:
         raise SystemExit("entry.txt bytes differ from ENTRY")
-    if not 1 <= len(ENTRY) <= 200:
-        raise SystemExit("entry must be 1-200 characters")
 
 
 if __name__ == "__main__":
